@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Group Pulse</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #fff;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 400px;
+    }
+    
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 300;
+      margin-bottom: 30px;
+      color: rgba(255,255,255,0.9);
+    }
+    
+    .section {
+      background: rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+    }
+    
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    
+    /* Ready Button */
+    .ready-btn {
+      width: 100%;
+      padding: 20px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+    
+    .ready-btn.not-ready {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    
+    .ready-btn.not-ready:hover {
+      transform: scale(1.02);
+      box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+    }
+    
+    .ready-btn.is-ready {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: white;
+    }
+    
+    .ready-btn.is-ready:hover {
+      transform: scale(1.02);
+    }
+    
+    /* Direction Buttons */
+    .direction-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .direction-btn {
+      width: 100%;
+      padding: 18px 24px;
+      font-size: 1.1rem;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(255,255,255,0.05);
+      color: white;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .direction-btn:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.4);
+      transform: translateX(4px);
+    }
+    
+    .direction-btn.selected {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-color: transparent;
+    }
+    
+    .direction-btn .emoji {
+      font-size: 1.4rem;
+    }
+    
+    .direction-btn .label {
+      flex: 1;
+    }
+    
+    /* Connection status */
+    .status {
+      text-align: center;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.4);
+      margin-top: 20px;
+    }
+    
+    .status.connected::before {
+      content: '●';
+      color: #38ef7d;
+      margin-right: 6px;
+    }
+    
+    .status.disconnected::before {
+      content: '●';
+      color: #ef4444;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Group Pulse</h1>
+    
+    <div class="section">
+      <div class="section-title">Ready Check</div>
+      <button class="ready-btn not-ready" id="readyBtn" onclick="toggleReady()">
+        ✓ I'm Ready
+      </button>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">Direction</div>
+      <div class="direction-buttons" id="directionButtons">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+    
+    <div class="status disconnected" id="status">Connecting...</div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let isReady = false;
+    let selectedVote = null;
+    
+    socket.on('connect', () => {
+      document.getElementById('status').className = 'status connected';
+      document.getElementById('status').textContent = 'Connected';
+    });
+    
+    socket.on('disconnect', () => {
+      document.getElementById('status').className = 'status disconnected';
+      document.getElementById('status').textContent = 'Reconnecting...';
+    });
+    
+    socket.on('state', (state) => {
+      renderDirectionButtons(state.options);
+    });
+    
+    function toggleReady() {
+      isReady = !isReady;
+      const btn = document.getElementById('readyBtn');
+      
+      if (isReady) {
+        btn.className = 'ready-btn is-ready';
+        btn.textContent = '✓ Ready!';
+        socket.emit('ready');
+      } else {
+        btn.className = 'ready-btn not-ready';
+        btn.textContent = '✓ I\'m Ready';
+        socket.emit('unready');
+      }
+    }
+    
+    function renderDirectionButtons(options) {
+      const container = document.getElementById('directionButtons');
+      
+      if (!options || options.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.4);">Waiting for options...</div>';
+        return;
+      }
+      
+      container.innerHTML = options.map(opt => `
+        <button class="direction-btn ${selectedVote === opt.id ? 'selected' : ''}" 
+                onclick="vote('${opt.id}')">
+          ${opt.emoji ? `<span class="emoji">${opt.emoji}</span>` : ''}
+          <span class="label">${opt.label}</span>
+        </button>
+      `).join('');
+    }
+    
+    function vote(optionId) {
+      selectedVote = optionId;
+      socket.emit('vote', optionId);
+      // Re-render to show selection
+      socket.emit('getState');
+    }
+    
+    // Re-render on state update
+    socket.on('state', (state) => {
+      renderDirectionButtons(state.options);
+    });
+  </script>
+</body>
+</html>

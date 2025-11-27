@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Group Pulse - Facilitator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+      min-height: 100vh;
+      padding: 30px;
+      color: #fff;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    
+    .header h1 {
+      font-size: 2rem;
+      font-weight: 300;
+      margin-bottom: 8px;
+    }
+    
+    .header .subtitle {
+      color: rgba(255,255,255,0.5);
+      font-size: 0.9rem;
+    }
+    
+    .dashboard {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    
+    @media (max-width: 700px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .card {
+      background: rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 28px;
+      backdrop-filter: blur(10px);
+    }
+    
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .reset-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: rgba(255,255,255,0.6);
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      transition: all 0.2s;
+    }
+    
+    .reset-btn:hover {
+      background: rgba(255,255,255,0.2);
+      color: white;
+    }
+    
+    /* Ready Count */
+    .ready-display {
+      text-align: center;
+      padding: 20px 0;
+    }
+    
+    .ready-count {
+      font-size: 4rem;
+      font-weight: 200;
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .ready-label {
+      color: rgba(255,255,255,0.5);
+      margin-top: 8px;
+    }
+    
+    /* Vote Results */
+    .vote-results {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    .vote-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    
+    .vote-emoji {
+      font-size: 1.6rem;
+      width: 40px;
+      text-align: center;
+    }
+    
+    .vote-info {
+      flex: 1;
+    }
+    
+    .vote-label {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+    
+    .vote-bar-container {
+      height: 8px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    .vote-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+    
+    .vote-count {
+      font-size: 1.4rem;
+      font-weight: 500;
+      min-width: 40px;
+      text-align: right;
+    }
+    
+    /* Mode Switcher */
+    .mode-section {
+      grid-column: 1 / -1;
+    }
+    
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    
+    .mode-tab {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: transparent;
+      color: rgba(255,255,255,0.6);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    
+    .mode-tab:hover {
+      border-color: rgba(255,255,255,0.4);
+    }
+    
+    .mode-tab.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-color: transparent;
+      color: white;
+    }
+    
+    /* Custom Options Editor */
+    .custom-editor {
+      display: none;
+    }
+    
+    .custom-editor.visible {
+      display: block;
+    }
+    
+    .custom-input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    
+    .custom-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    
+    .custom-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .custom-input::placeholder {
+      color: rgba(255,255,255,0.3);
+    }
+    
+    .add-option-btn {
+      padding: 12px 20px;
+      background: rgba(255,255,255,0.1);
+      border: 2px dashed rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.6);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      width: 100%;
+      margin-top: 8px;
+    }
+    
+    .add-option-btn:hover {
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.5);
+    }
+    
+    .remove-btn {
+      background: rgba(239, 68, 68, 0.2);
+      border: none;
+      color: #ef4444;
+      width: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: all 0.2s;
+    }
+    
+    .remove-btn:hover {
+      background: rgba(239, 68, 68, 0.4);
+    }
+    
+    .apply-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      border: none;
+      color: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      margin-top: 16px;
+      transition: all 0.2s;
+    }
+    
+    .apply-btn:hover {
+      transform: scale(1.02);
+      box-shadow: 0 8px 30px rgba(17, 153, 142, 0.4);
+    }
+    
+    /* Share Link */
+    .share-section {
+      grid-column: 1 / -1;
+      text-align: center;
+    }
+    
+    .share-link {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    
+    .share-input {
+      flex: 1;
+      padding: 14px 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    
+    .copy-btn {
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      color: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    
+    .copy-btn:hover {
+      transform: scale(1.05);
+    }
+    
+    /* Status */
+    .status {
+      text-align: center;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.4);
+      margin-top: 30px;
+    }
+    
+    .status.connected::before {
+      content: '●';
+      color: #38ef7d;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Group Pulse</h1>
+    <div class="subtitle">Facilitator Dashboard</div>
+  </div>
+  
+  <div class="dashboard">
+    <!-- Ready Check -->
+    <div class="card">
+      <div class="card-title">
+        Ready Check
+        <button class="reset-btn" onclick="resetReady()">Reset</button>
+      </div>
+      <div class="ready-display">
+        <div class="ready-count" id="readyCount">0</div>
+        <div class="ready-label">participants ready</div>
+      </div>
+    </div>
+    
+    <!-- Vote Results -->
+    <div class="card">
+      <div class="card-title">
+        Direction Votes
+        <button class="reset-btn" onclick="resetVotes()">Reset</button>
+      </div>
+      <div class="vote-results" id="voteResults">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+    
+    <!-- Mode Switcher -->
+    <div class="card mode-section">
+      <div class="card-title">Voting Mode</div>
+      
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="energyTab" onclick="setMode('energy')">
+          🔥 Energy Mode
+        </button>
+        <button class="mode-tab" id="customTab" onclick="setMode('custom')">
+          ✏️ Custom Options
+        </button>
+      </div>
+      
+      <div class="custom-editor" id="customEditor">
+        <div id="customOptions">
+          <div class="custom-input-row">
+            <input type="text" class="custom-input" placeholder="Option 1" maxlength="30">
+            <button class="remove-btn" onclick="removeOption(this)">×</button>
+          </div>
+          <div class="custom-input-row">
+            <input type="text" class="custom-input" placeholder="Option 2" maxlength="30">
+            <button class="remove-btn" onclick="removeOption(this)">×</button>
+          </div>
+        </div>
+        <button class="add-option-btn" onclick="addOption()">+ Add Option</button>
+        <button class="apply-btn" onclick="applyCustomOptions()">Apply Options</button>
+      </div>
+    </div>
+    
+    <!-- Share Link -->
+    <div class="card share-section">
+      <div class="card-title">Participant Link</div>
+      <div class="share-link">
+        <input type="text" class="share-input" id="shareLink" readonly>
+        <button class="copy-btn" onclick="copyLink()">Copy</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="status connected" id="status">Connected</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let currentMode = 'energy';
+    let currentOptions = [];
+    
+    // Set share link
+    const baseUrl = window.location.origin;
+    document.getElementById('shareLink').value = baseUrl;
+    
+    socket.on('connect', () => {
+      document.getElementById('status').className = 'status connected';
+      document.getElementById('status').textContent = 'Connected';
+    });
+    
+    socket.on('state', (state) => {
+      // Update ready count
+      document.getElementById('readyCount').textContent = state.readyCount;
+      
+      // Update current options
+      currentOptions = state.options;
+      currentMode = state.mode;
+      
+      // Update mode tabs
+      document.getElementById('energyTab').className = state.mode === 'energy' ? 'mode-tab active' : 'mode-tab';
+      document.getElementById('customTab').className = state.mode === 'custom' ? 'mode-tab active' : 'mode-tab';
+      document.getElementById('customEditor').className = state.mode === 'custom' ? 'custom-editor visible' : 'custom-editor';
+      
+      // Render vote results
+      renderVoteResults(state.options, state.voteCounts);
+    });
+    
+    function renderVoteResults(options, voteCounts) {
+      const container = document.getElementById('voteResults');
+      
+      if (!options || options.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.4); padding: 20px;">No options set</div>';
+        return;
+      }
+      
+      const totalVotes = Object.values(voteCounts).reduce((a, b) => a + b, 0);
+      
+      container.innerHTML = options.map(opt => {
+        const count = voteCounts[opt.id] || 0;
+        const percentage = totalVotes > 0 ? (count / totalVotes) * 100 : 0;
+        
+        return `
+          <div class="vote-option">
+            <div class="vote-emoji">${opt.emoji || '•'}</div>
+            <div class="vote-info">
+              <div class="vote-label">${opt.label}</div>
+              <div class="vote-bar-container">
+                <div class="vote-bar" style="width: ${percentage}%"></div>
+              </div>
+            </div>
+            <div class="vote-count">${count}</div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    function setMode(mode) {
+      socket.emit('setMode', mode);
+    }
+    
+    function addOption() {
+      const container = document.getElementById('customOptions');
+      const count = container.children.length;
+      
+      if (count >= 5) {
+        alert('Maximum 5 options');
+        return;
+      }
+      
+      const row = document.createElement('div');
+      row.className = 'custom-input-row';
+      row.innerHTML = `
+        <input type="text" class="custom-input" placeholder="Option ${count + 1}" maxlength="30">
+        <button class="remove-btn" onclick="removeOption(this)">×</button>
+      `;
+      container.appendChild(row);
+    }
+    
+    function removeOption(btn) {
+      const container = document.getElementById('customOptions');
+      if (container.children.length > 2) {
+        btn.parentElement.remove();
+      }
+    }
+    
+    function applyCustomOptions() {
+      const inputs = document.querySelectorAll('#customOptions .custom-input');
+      const options = Array.from(inputs)
+        .map(input => input.value.trim())
+        .filter(val => val.length > 0);
+      
+      if (options.length < 2) {
+        alert('Please enter at least 2 options');
+        return;
+      }
+      
+      socket.emit('setCustomOptions', options);
+    }
+    
+    function resetReady() {
+      socket.emit('resetReady');
+    }
+    
+    function resetVotes() {
+      socket.emit('resetVotes');
+    }
+    
+    function copyLink() {
+      const input = document.getElementById('shareLink');
+      input.select();
+      document.execCommand('copy');
+      
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 2000);
+    }
+  </script>
+</body>
+</html>
